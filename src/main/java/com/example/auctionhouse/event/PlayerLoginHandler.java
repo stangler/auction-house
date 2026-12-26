@@ -12,7 +12,7 @@ import java.util.List;
 
 public class PlayerLoginHandler {
 
-    private static final long INITIAL_BONUS = 10_000L;
+    private static final long INITIAL_BONUS = 100L;
 
     @SubscribeEvent
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
