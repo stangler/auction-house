@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 public class MobBuyerScheduler {
 
-    private static final long   MOB_INITIAL_BALANCE = 100L;
+    private static final long   MOB_INITIAL_BALANCE = 1_000L;
     private static final int    INTERVAL_TICKS      = 1200;   // 60秒（20tick/秒）
     private static final double BID_MAX_MULT        = 1.50;   // currentBid の最大150%
 
@@ -36,7 +36,7 @@ public class MobBuyerScheduler {
         doAuctionBid(economy, auction);
     }
 
-    /** 未初期化モブに $100 付与 */
+    /** 未初期化モブに $1,000 付与 */
     private void initMobBalances(EconomySavedData economy) {
         for (String name : MobConstants.MOB_NAMES) {
             UUID uuid = MobConstants.mobUUID(name);

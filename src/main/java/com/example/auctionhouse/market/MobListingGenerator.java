@@ -19,10 +19,10 @@ public class MobListingGenerator {
 
     private static List<MobListing> getAuctionListings() {
         return List.of(
-            new MobListing("steve",     new ItemStack(Items.NETHERITE_INGOT),  50),
-            new MobListing("alex",      new ItemStack(Items.ELYTRA),          200),
-            new MobListing("villager_a", new ItemStack(Items.DIAMOND_SWORD),   30),
-            new MobListing("villager_b", new ItemStack(Items.SHULKER_BOX),     20)
+            new MobListing("steve",     new ItemStack(Items.NETHERITE_INGOT),  500),
+            new MobListing("alex",      new ItemStack(Items.ELYTRA),          2000),
+            new MobListing("villager_a", new ItemStack(Items.DIAMOND_SWORD),   300),
+            new MobListing("villager_b", new ItemStack(Items.SHULKER_BOX),     200)
         );
     }
 
