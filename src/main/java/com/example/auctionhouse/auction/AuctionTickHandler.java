@@ -79,7 +79,7 @@ public class AuctionTickHandler {
                 UUID mobId = MobConstants.mobUUID(listing.topBidderName);
                 economyData.addBalance(mobId, -listing.currentBid);
                 AuctionHouseMod.LOGGER.info(
-                    "[AuctionHouse] モブ落札（アイテム破棄）: {} ← {} ¥{}",
+                    "[AuctionHouse] モブ落札（アイテム破棄）: {} ← {} ${}",
                     listing.stack.getHoverName().getString(),
                     listing.topBidderName,
                     listing.currentBid);
@@ -116,7 +116,7 @@ public class AuctionTickHandler {
                     .getPlayerList().getPlayerByName(listing.sellerName);
                 if (seller != null) {
                     seller.sendSystemMessage(I18n.tr("message.auctionhouse.sold",
-                        listing.stack.getHoverName(), I18n.yen(fee), I18n.yen(payout)));
+                        listing.stack.getHoverName(), I18n.amount(fee), I18n.amount(payout)));
                 }
             }
 

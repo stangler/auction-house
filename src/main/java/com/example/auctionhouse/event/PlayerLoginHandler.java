@@ -24,7 +24,7 @@ public class PlayerLoginHandler {
         if (!data.hasReceivedBonus(sp.getUUID())) {
             data.markBonusReceived(sp.getUUID());
             data.addBalance(sp.getUUID(), INITIAL_BONUS);
-            sp.sendSystemMessage(I18n.tr("message.auctionhouse.welcome", I18n.yen(INITIAL_BONUS)));
+            sp.sendSystemMessage(I18n.tr("message.auctionhouse.welcome", I18n.amount(INITIAL_BONUS)));
             AuctionHouseMod.LOGGER.info("[AuctionHouse] 初回ボーナス付与: {}", sp.getName().getString());
         }
 

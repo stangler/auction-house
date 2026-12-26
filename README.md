@@ -2,7 +2,7 @@
 
 # Auction House (Forge 1.20.1)
 
-An auction house system for Minecraft with a yen-based virtual currency. List one item for a fixed duration, bid against other players and NPC bidders, and watch the bid history — even in single player.
+An auction house system for Minecraft with a US-dollar-based virtual currency. List one item for a fixed duration, bid against other players and NPC bidders, and watch the bid history — even in single player.
 
 > This is the **Forge 1.20.1** edition. The flea market has been split into a separate mod: [Flea Market](https://github.com/stangler/flea-market).
 
@@ -10,8 +10,8 @@ An auction house system for Minecraft with a yen-based virtual currency. List on
 
 - **Auction**: list one item for 3 minutes, 30 minutes or 1 hour (up to 3 active listings per player). Bids are announced in chat, and bid history appears when you hover over a listing.
 - **NPC bidders**: villagers and other NPCs list items and place bids on their own.
-- **Currency**: every player receives ¥10,000 on first login.
-- **Fee**: 5% (at least ¥1) is taken from the seller only when an item sells. NPC listings are fee-free.
+- **Currency**: every player receives $10,000 on first login.
+- **Fee**: 5% (at least $1) is taken from the seller only when an item sells. NPC listings are fee-free.
 - **Offline delivery**: items won, or returned unsold, while you are offline arrive at your next login.
 - **English and Japanese**: all in-game text follows your Minecraft language setting (`en_us` / `ja_jp`). NPC names are localized as well.
 

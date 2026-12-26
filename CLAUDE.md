@@ -51,8 +51,8 @@ All player-facing text is localized. Never hardcode display strings.
   - Winner online → delivered to inventory; offline → queued in `EconomySavedData`.
   - NPC winner: balance deducted only, item discarded.
   - Unsold: NPC listing discarded / player listing returned.
-- **`PlayerLoginHandler`** — first-login ¥10,000 bonus + offline delivery.
-- **`MobBuyerScheduler`** — every 60s: initialize NPC balances (¥10,000), then place one random bid on an active auction.
+- **`PlayerLoginHandler`** — first-login $10,000 bonus + offline delivery.
+- **`MobBuyerScheduler`** — every 60s: initialize NPC balances ($10,000), then place one random bid on an active auction.
 
 ### NPC system
 - **`MobConstants`** — bidder NPC IDs (`MOB_NAMES`: villager_a–e, wandering_trader, witch, vindicator, pillager_2) and seller-only IDs (`SELLER_ONLY_NAMES`: steve, alex). `mobUUID(id)` = `UUID.nameUUIDFromBytes(id)`.
@@ -60,7 +60,7 @@ All player-facing text is localized. Never hardcode display strings.
 - **`MobListingGenerator`** — seeds initial auctions on world load; `replenishAuctionIfNeeded()` refills after settlement.
 
 ### Fee
-`EconomySavedData.calcFee(price)` — 5%, minimum ¥1, charged to the seller only on sale. NPC sellers are fee-free.
+`EconomySavedData.calcFee(price)` — 5%, minimum $1, charged to the seller only on sale. NPC sellers are fee-free.
 
 ### Packet flow
 ```

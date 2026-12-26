@@ -57,7 +57,7 @@ public class MarketPackets {
 
         Component label = durationLabel(durationMs);
         sp.sendSystemMessage(I18n.tr("message.auctionhouse.listed",
-            listing.stack.getHoverName(), I18n.yen(startPrice), label));
+            listing.stack.getHoverName(), I18n.amount(startPrice), label));
 
         AuctionHouseMod.LOGGER.info("[AuctionHouse] auction listed: {} by {} for {}",
             listing.stack.getHoverName().getString(), sp.getName().getString(),

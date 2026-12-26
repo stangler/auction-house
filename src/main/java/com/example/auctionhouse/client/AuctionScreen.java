@@ -228,7 +228,7 @@ public class AuctionScreen extends Screen {
         // タイトル・残高
         gfx.drawCenteredString(this.font, Component.translatable(K + "title"), w / 2, panelY, 0xFFFFDD44);
         gfx.drawString(this.font,
-            Component.translatable(K + "balance", I18n.yen(balance)), panelX, panelY, 0xFF00FF88);
+            Component.translatable(K + "balance", I18n.amount(balance)), panelX, panelY, 0xFF00FF88);
 
         // ── タブ描画 ──────────────────────────────────────
         renderTabs(gfx, panelX, panelW, panelY + 12);
@@ -311,11 +311,11 @@ public class AuctionScreen extends Screen {
 
             if (dto.currentBid() > 0) {
                 gfx.drawString(this.font,
-                    "¥" + I18n.yen(dto.currentBid()),
+                    "$" + I18n.amount(dto.currentBid()),
                     col(panelX, 2), rowY + 6, 0xFFFFDD44);
             } else {
                 gfx.drawString(this.font,
-                    "¥" + I18n.yen(dto.startPrice()) + " ~",
+                    "$" + I18n.amount(dto.startPrice()) + " ~",
                     col(panelX, 2), rowY + 6, 0xFF888855);
             }
 
@@ -371,7 +371,7 @@ public class AuctionScreen extends Screen {
             gfx.drawString(this.font,
                 Component.translatable(K + "selected",
                     truncate(sel.itemNameComponent().getString(), 20),
-                    I18n.yen(sel.minimumBid())),
+                    I18n.amount(sel.minimumBid())),
                 panelX + 4, areaY + 5, 0xFFAAAAFF);
             if (!sel.topBidderComponent().getString().isEmpty()) {
                 gfx.drawString(this.font,
@@ -475,7 +475,7 @@ public class AuctionScreen extends Screen {
                 var entry   = history.get(j);
                 long agoSecs = (System.currentTimeMillis() - entry.timestampMs()) / 1000;
                 Component line = Component.literal(entry.bidderComponent().getString()
-                    + "  ¥" + I18n.yen(entry.amount())
+                    + "  $" + I18n.amount(entry.amount())
                     + "  ").append(formatAgo(agoSecs));
                 int color = (dispIdx == 0) ? 0xFFFFDD44 : 0xFF999999;
                 gfx.drawString(this.font, truncate(line.getString(), 24),
@@ -505,15 +505,15 @@ public class AuctionScreen extends Screen {
         }
         var dto = listings.get(selectedRow);
         if (amount < dto.minimumBid()) {
-            showStatus(Component.translatable(K + "status.min_bid", I18n.yen(dto.minimumBid())), 0xFFFF8844);
+            showStatus(Component.translatable(K + "status.min_bid", I18n.amount(dto.minimumBid())), 0xFFFF8844);
             return;
         }
         if (amount > balance) {
-            showStatus(Component.translatable(K + "status.insufficient", I18n.yen(balance)), 0xFFFF4444);
+            showStatus(Component.translatable(K + "status.insufficient", I18n.amount(balance)), 0xFFFF4444);
             return;
         }
         ModNetwork.sendToServer(new BidPayload(dto.listingId(), amount));
-        showStatus(Component.translatable(K + "status.bid_sent", I18n.yen(amount)), 0xFF44FF88);
+        showStatus(Component.translatable(K + "status.bid_sent", I18n.amount(amount)), 0xFF44FF88);
         bidBox.setValue("");
     }
 
@@ -536,7 +536,7 @@ public class AuctionScreen extends Screen {
             showStatus(Component.translatable(K + "status.invalid_amount"), 0xFFFF8888);
             return;
         }
-        if (price <= 0) { showStatus(Component.translatable(K + "status.min_one_yen"), 0xFFFF8888); return; }
+        if (price <= 0) { showStatus(Component.translatable(K + "status.min_one_dollar"), 0xFFFF8888); return; }
 
         ModNetwork.sendToServer(new SellAuctionPayload(price, selectedDuration));
         showStatus(Component.translatable(K + "status.listed"), 0xFF44FF88);
@@ -708,7 +708,7 @@ public class AuctionScreen extends Screen {
             long price = Long.parseLong(input);
             if (price <= 0) return null;
             long fee = Math.max(1L, Math.round(price * 0.05));
-            return Component.translatable(K + "fee", I18n.yen(fee));
+            return Component.translatable(K + "fee", I18n.amount(fee));
         } catch (NumberFormatException e) {
             return null;
         }

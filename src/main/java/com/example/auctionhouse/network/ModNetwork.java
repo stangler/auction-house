@@ -86,7 +86,7 @@ public class ModNetwork {
 
         long balance = economyData.getBalance(sp.getUUID());
         if (balance < payload.amount()) {
-            sendError(sp, "message.auctionhouse.insufficient", COLOR_ERROR, I18n.yen(balance));
+            sendError(sp, "message.auctionhouse.insufficient", COLOR_ERROR, I18n.amount(balance));
             syncAuctionToPlayer(sp, auctionData, economyData);
             return;
         }
@@ -95,12 +95,12 @@ public class ModNetwork {
             payload.listingId(), sp.getName().getString(), payload.amount());
 
         if (ok) {
-            sp.sendSystemMessage(I18n.tr("message.auctionhouse.bid_success", I18n.yen(payload.amount())));
+            sp.sendSystemMessage(I18n.tr("message.auctionhouse.bid_success", I18n.amount(payload.amount())));
             Component itemName = auctionData.getListing(payload.listingId())
                 .map(l -> l.stack.getHoverName())
                 .orElse(Component.translatable("message.auctionhouse.unknown_item"));
             Component broadcast = I18n.tr("message.auctionhouse.broadcast",
-                Component.literal(sp.getName().getString()), itemName, I18n.yen(payload.amount()));
+                Component.literal(sp.getName().getString()), itemName, I18n.amount(payload.amount()));
             sp.getServer().getPlayerList().getPlayers()
                 .forEach(p -> p.sendSystemMessage(broadcast));
         } else {
