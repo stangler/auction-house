@@ -1,0 +1,47 @@
+package com.example.auctionhouse.event;
+
+import com.example.auctionhouse.AuctionHouseMod;
+import com.example.auctionhouse.data.EconomySavedData;
+import com.example.auctionhouse.util.I18n;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import java.util.List;
+
+public class PlayerLoginHandler {
+
+    private static final long INITIAL_BONUS = 10_000L;
+
+    @SubscribeEvent
+    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+
+        EconomySavedData data = EconomySavedData.get(sp.serverLevel());
+
+        // 初回のみボーナス付与
+        if (!data.hasReceivedBonus(sp.getUUID())) {
+            data.markBonusReceived(sp.getUUID());
+            data.addBalance(sp.getUUID(), INITIAL_BONUS);
+            sp.sendSystemMessage(I18n.tr("message.auctionhouse.welcome", I18n.yen(INITIAL_BONUS)));
+            AuctionHouseMod.LOGGER.info("[AuctionHouse] 初回ボーナス付与: {}", sp.getName().getString());
+        }
+
+        // 未渡しアイテムの配送
+        List<ItemStack> pending = data.getPendingItems(sp.getUUID());
+        if (!pending.isEmpty()) {
+            int delivered = 0;
+            for (ItemStack stack : pending) {
+                // インベントリ満杯の分は足元にドロップ
+                sp.getInventory().placeItemBackInInventory(stack.copy());
+                delivered++;
+            }
+            data.clearPendingItems(sp.getUUID());
+            sp.sendSystemMessage(I18n.tr("message.auctionhouse.pending", delivered));
+            AuctionHouseMod.LOGGER.info(
+                "[AuctionHouse] 未渡しアイテム配送: {} → {}件",
+                sp.getName().getString(), delivered);
+        }
+    }
+}
