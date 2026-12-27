@@ -1,31 +1,53 @@
 package com.example.auctionhouse.network.payload;
 
+import com.example.auctionhouse.AuctionHouseMod;
 import com.example.auctionhouse.auction.AuctionListing;
 import com.example.auctionhouse.market.MobNames;
 import com.example.auctionhouse.util.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /** S→C: オークション出品一覧の同期 */
-public record SyncAuctionPayload(List<AuctionDto> listings, long balance) {
+public record SyncAuctionPayload(
+    List<AuctionDto> listings,
+    long balance
+) implements CustomPacketPayload {
 
-    public void encode(FriendlyByteBuf buf) {
-        buf.writeVarInt(listings.size());
-        for (AuctionDto dto : listings) dto.encode(buf);
-        buf.writeLong(balance);
-    }
+    public static final Identifier ID_LOC =
+        Identifier.fromNamespaceAndPath(AuctionHouseMod.MOD_ID, "sync_auction");
 
-    public static SyncAuctionPayload decode(FriendlyByteBuf buf) {
-        int size = buf.readVarInt();
-        List<AuctionDto> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) list.add(AuctionDto.decode(buf));
-        return new SyncAuctionPayload(list, buf.readLong());
-    }
+    public static final CustomPacketPayload.Type<SyncAuctionPayload> TYPE =
+        new CustomPacketPayload.Type<>(ID_LOC);
+
+    public static final StreamCodec<FriendlyByteBuf, SyncAuctionPayload> STREAM_CODEC =
+        new StreamCodec<>() {
+            @Override
+            public SyncAuctionPayload decode(FriendlyByteBuf buf) {
+                int size = buf.readVarInt();
+                List<AuctionDto> list = new ArrayList<>(size);
+                for (int i = 0; i < size; i++) list.add(AuctionDto.decode(buf));
+                long balance = buf.readLong();
+                return new SyncAuctionPayload(list, balance);
+            }
+
+            @Override
+            public void encode(FriendlyByteBuf buf, SyncAuctionPayload payload) {
+                buf.writeVarInt(payload.listings().size());
+                for (AuctionDto dto : payload.listings()) dto.encode(buf);
+                buf.writeLong(payload.balance());
+            }
+        };
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public record BidHistoryEntry(String bidderName, long amount, long timestampMs) {
         public void encode(FriendlyByteBuf buf) {

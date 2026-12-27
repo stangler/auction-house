@@ -28,9 +28,8 @@ public class ClientNetworkHandler {
     // ── GUI エラーラベル ────────────────────────────────
 
     /**
-     * S→C エラーメッセージ受信
-     * 現在開いている画面に応じて showStatus() を呼ぶ。
-     * オークション以外の画面では何もしない。
+     * S→C エラーメッセージ受信。
+     * message は Component JSON。クライアント言語で解決して表示する。
      */
     public static void handleErrorMessage(ErrorMessagePayload payload) {
         Minecraft mc = Minecraft.getInstance();

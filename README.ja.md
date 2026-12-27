@@ -1,10 +1,10 @@
 [English](README.md) | [日本語](README.ja.md)
 
-# Auction House (Forge 1.20.1)
+# Auction House (NeoForge / Minecraft 26.1)
 
 Minecraft にオークションを追加する Mod です。通貨は米ドル。アイテム1個を期間付きで出品し、他のプレイヤーや NPC と入札で競り合えます。入札履歴も確認でき、シングルプレイでも遊べます。
 
-> これは **Forge 1.20.1** 版です。フリーマーケット機能は別 Mod [Flea Market](https://github.com/stangler/flea-market) に分離されています。
+> これは **NeoForge** 版です。Minecraft 26.1.2 (Java 25) 向け。Forge 1.20.1 版は [`forge-1.20.1`](https://github.com/stangler/auction-house/tree/forge-1.20.1) ブランチにあります。フリーマーケット機能は別 Mod [Flea Market](https://github.com/stangler/flea-market) に分離されています。
 
 ## 主な機能
 
@@ -17,17 +17,17 @@ Minecraft にオークションを追加する Mod です。通貨は米ドル�
 
 ## 動作環境
 
-- Minecraft Java Edition 1.20.1
-- Forge 47.4.0 以降
-- Java 17
+- Minecraft Java Edition 26.1.2
+- NeoForge 26.1.2.84 以降
+- Java 25
 
 マルチプレイでは、サーバーと全クライアントの両方に導入してください。
 
 ## インストール
 
-1. Minecraft 1.20.1 用の Forge を導入します。
-2. `auctionhouse-forge-1.20.1-1.0.0.jar` を `mods` フォルダに入れます。
-3. Forge のプロファイルで Minecraft を起動します。
+1. Minecraft 26.1.2 用の NeoForge を導入します。
+2. `auctionhouse-1.0.0.jar` を `mods` フォルダに入れます。
+3. NeoForge のプロファイルで Minecraft を起動します。
 
 ## コマンド
 
@@ -45,11 +45,11 @@ Minecraft にオークションを追加する Mod です。通貨は米ドル�
 
 ## セーブデータ
 
-ワールドフォルダの `data/auctionhouse_economy.dat` と `data/auctionhouse_auctions.dat` に保存されます。
+ワールドフォルダの `data/auctionhouse/economy.dat` と `data/auctionhouse/auctions.dat` に保存されます。
 
 ## ソースからのビルド
 
-Java 17 が必要です。
+Java 25 が必要です。
 
 ```powershell
 mise exec -- .\gradlew.bat build

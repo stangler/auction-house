@@ -8,6 +8,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class AuctionCommand {
 
@@ -19,10 +20,10 @@ public class AuctionCommand {
                 .executes(ctx -> {
                     if (!(ctx.getSource().getEntity() instanceof ServerPlayer sp)) return 0;
 
-                    ModNetwork.sendToPlayer(sp, new OpenAuctionPayload());
+                    PacketDistributor.sendToPlayer(sp, new OpenAuctionPayload());
 
-                    AuctionSavedData auctionData = AuctionSavedData.get(sp.serverLevel());
-                    EconomySavedData economyData = EconomySavedData.get(sp.serverLevel());
+                    AuctionSavedData auctionData = AuctionSavedData.get(sp.level());
+                    EconomySavedData economyData = EconomySavedData.get(sp.level());
                     ModNetwork.syncAuctionToPlayer(sp, auctionData, economyData);
 
                     return 1;

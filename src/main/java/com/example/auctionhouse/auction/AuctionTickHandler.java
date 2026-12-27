@@ -8,8 +8,8 @@ import com.example.auctionhouse.network.ModNetwork;
 import com.example.auctionhouse.util.I18n;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -21,9 +21,8 @@ public class AuctionTickHandler {
     private int ticker = 0;
 
     @SubscribeEvent
-    public void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.level instanceof ServerLevel level)) return;
+    public void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!level.equals(level.getServer().overworld())) return;
 
         if (++ticker < CHECK_INTERVAL) return;
@@ -56,12 +55,9 @@ public class AuctionTickHandler {
 
     /** オフラインのプレイヤーの実際のUUIDを、サーバーのプロフィールキャッシュから引く */
     private static UUID offlinePlayerId(ServerLevel level, String name) {
-        var cache = level.getServer().getProfileCache();
-        if (cache != null) {
-            var profile = cache.get(name);
-            if (profile.isPresent() && profile.get().getId() != null) {
-                return profile.get().getId();
-            }
+        var profile = level.getServer().services().nameToIdCache().get(name);
+        if (profile.isPresent()) {
+            return profile.get().id();
         }
         return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
     }
@@ -89,7 +85,9 @@ public class AuctionTickHandler {
 
                 if (winner != null) {
                     // オンライン → 直接付与
-                    winner.getInventory().placeItemBackInInventory(listing.stack.copy());
+                    if (!winner.getInventory().add(listing.stack.copy())) {
+                        winner.drop(listing.stack.copy(), false);
+                    }
                     economyData.addBalance(winner.getUUID(), -listing.currentBid);
                     winner.sendSystemMessage(I18n.tr("message.auctionhouse.win_item",
                         listing.stack.getHoverName()));
@@ -131,7 +129,9 @@ public class AuctionTickHandler {
 
                 if (seller != null) {
                     // オンライン → 直接返却
-                    seller.getInventory().placeItemBackInInventory(listing.stack.copy());
+                    if (!seller.getInventory().add(listing.stack.copy())) {
+                        seller.drop(listing.stack.copy(), false);
+                    }
                     seller.sendSystemMessage(I18n.tr("message.auctionhouse.cancelled",
                         listing.stack.getHoverName()));
                 } else {

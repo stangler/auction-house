@@ -1,18 +1,38 @@
 package com.example.auctionhouse.network.payload;
 
+import com.example.auctionhouse.AuctionHouseMod;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
 /** C→S: オークション入札リクエスト */
-public record BidPayload(UUID listingId, long amount) {
+public record BidPayload(UUID listingId, long amount) implements CustomPacketPayload {
 
-    public void encode(FriendlyByteBuf buf) {
-        buf.writeUUID(listingId);
-        buf.writeLong(amount);
-    }
+    public static final Identifier ID_LOC =
+        Identifier.fromNamespaceAndPath(AuctionHouseMod.MOD_ID, "bid");
 
-    public static BidPayload decode(FriendlyByteBuf buf) {
-        return new BidPayload(buf.readUUID(), buf.readLong());
+    public static final CustomPacketPayload.Type<BidPayload> TYPE =
+        new CustomPacketPayload.Type<>(ID_LOC);
+
+    public static final StreamCodec<FriendlyByteBuf, BidPayload> STREAM_CODEC =
+        new StreamCodec<>() {
+            @Override
+            public BidPayload decode(FriendlyByteBuf buf) {
+                return new BidPayload(buf.readUUID(), buf.readLong());
+            }
+
+            @Override
+            public void encode(FriendlyByteBuf buf, BidPayload payload) {
+                buf.writeUUID(payload.listingId());
+                buf.writeLong(payload.amount());
+            }
+        };
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

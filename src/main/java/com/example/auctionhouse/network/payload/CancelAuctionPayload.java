@@ -1,17 +1,37 @@
 package com.example.auctionhouse.network.payload;
 
+import com.example.auctionhouse.AuctionHouseMod;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
 /** C→S: オークション出品取消リクエスト */
-public record CancelAuctionPayload(UUID listingId) {
+public record CancelAuctionPayload(UUID listingId) implements CustomPacketPayload {
 
-    public void encode(FriendlyByteBuf buf) {
-        buf.writeUUID(listingId);
-    }
+    public static final Identifier ID_LOC =
+        Identifier.fromNamespaceAndPath(AuctionHouseMod.MOD_ID, "cancel_auction");
 
-    public static CancelAuctionPayload decode(FriendlyByteBuf buf) {
-        return new CancelAuctionPayload(buf.readUUID());
+    public static final CustomPacketPayload.Type<CancelAuctionPayload> TYPE =
+        new CustomPacketPayload.Type<>(ID_LOC);
+
+    public static final StreamCodec<FriendlyByteBuf, CancelAuctionPayload> STREAM_CODEC =
+        new StreamCodec<>() {
+            @Override
+            public CancelAuctionPayload decode(FriendlyByteBuf buf) {
+                return new CancelAuctionPayload(buf.readUUID());
+            }
+
+            @Override
+            public void encode(FriendlyByteBuf buf, CancelAuctionPayload payload) {
+                buf.writeUUID(payload.listingId());
+            }
+        };
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

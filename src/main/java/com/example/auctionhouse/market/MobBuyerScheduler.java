@@ -4,8 +4,8 @@ import com.example.auctionhouse.auction.AuctionListing;
 import com.example.auctionhouse.auction.AuctionSavedData;
 import com.example.auctionhouse.data.EconomySavedData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -20,9 +20,8 @@ public class MobBuyerScheduler {
     private final Random random = new Random();
 
     @SubscribeEvent
-    public void onTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.level instanceof ServerLevel level)) return;
+    public void onTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!level.dimension().equals(ServerLevel.OVERWORLD)) return;
 
         tickCounter++;
@@ -57,7 +56,7 @@ public class MobBuyerScheduler {
 
         long minimum = target.currentBid > 0 ? target.currentBid + 1 : target.startPrice;
         long maxBid  = (long)((target.currentBid > 0 ? target.currentBid : target.startPrice)
-- BID_MAX_MULT);
+            * BID_MAX_MULT);
         if (maxBid < minimum) return;
 
         long bidAmount = minimum + (maxBid > minimum

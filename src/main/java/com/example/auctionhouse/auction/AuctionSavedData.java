@@ -1,39 +1,39 @@
 package com.example.auctionhouse.auction;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.*;
 
 public class AuctionSavedData extends SavedData {
 
-    private static final String NAME = "auctionhouse_auctions";
+    private static final Codec<AuctionSavedData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+        AuctionListing.CODEC.listOf().fieldOf("listings").forGetter(data ->
+            new ArrayList<>(data.listings.values()))
+    ).apply(inst, AuctionSavedData::fromList));
 
-    // id → listing
-    private final Map<UUID, AuctionListing> listings = new LinkedHashMap<>();
+    public static final SavedDataType<AuctionSavedData> TYPE = new SavedDataType<>(
+        Identifier.fromNamespaceAndPath("auctionhouse", "auctions"),
+        AuctionSavedData::new,
+        CODEC,
+        null
+    );
 
-    @Override
-    public CompoundTag save(CompoundTag tag) {
-        ListTag list = new ListTag();
-        for (AuctionListing l : listings.values()) {
-            list.add(l.save());
-        }
-        tag.put("listings", list);
-        return tag;
-    }
-
-    private static AuctionSavedData load(CompoundTag tag) {
+    /** Codec デシリアライズ用 */
+    private static AuctionSavedData fromList(List<AuctionListing> listings) {
         AuctionSavedData data = new AuctionSavedData();
-        ListTag list = tag.getList("listings", Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            AuctionListing l = AuctionListing.load(list.getCompound(i));
+        for (AuctionListing l : listings) {
             data.listings.put(l.id, l);
         }
         return data;
     }
+
+    // id → listing
+    private final Map<UUID, AuctionListing> listings = new LinkedHashMap<>();
 
     // ── 取得 ─────────────────────────────────────────
 
@@ -41,7 +41,7 @@ public class AuctionSavedData extends SavedData {
         return level.getServer()
             .overworld()
             .getDataStorage()
-            .computeIfAbsent(AuctionSavedData::load, AuctionSavedData::new, NAME);
+            .computeIfAbsent(TYPE);
     }
 
     // ── CRUD ─────────────────────────────────────────

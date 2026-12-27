@@ -1,8 +1,7 @@
 package com.example.auctionhouse.auction;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -10,6 +9,25 @@ import java.util.List;
 import java.util.UUID;
 
 public class AuctionListing {
+
+    private static final Codec<BidEntry> BID_ENTRY_CODEC = RecordCodecBuilder.create(inst -> inst.group(
+        Codec.STRING.fieldOf("bidder").forGetter(BidEntry::bidderName),
+        Codec.LONG.fieldOf("amount").forGetter(BidEntry::amount),
+        Codec.LONG.fieldOf("ts").forGetter(BidEntry::timestampMs)
+    ).apply(inst, BidEntry::new));
+
+    public static final Codec<AuctionListing> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+        Codec.STRING.xmap(UUID::fromString, UUID::toString).fieldOf("id").forGetter(l -> l.id),
+        Codec.STRING.xmap(UUID::fromString, UUID::toString).fieldOf("sellerUUID").forGetter(l -> l.sellerUUID),
+        Codec.STRING.fieldOf("sellerName").forGetter(l -> l.sellerName),
+        ItemStack.CODEC.fieldOf("item").forGetter(l -> l.stack),
+        Codec.LONG.fieldOf("startPrice").forGetter(l -> l.startPrice),
+        Codec.LONG.fieldOf("durationMs").forGetter(l -> l.durationMs),
+        Codec.LONG.fieldOf("endTimeMs").forGetter(l -> l.endTimeMs),
+        Codec.LONG.fieldOf("currentBid").forGetter(l -> l.currentBid),
+        Codec.STRING.fieldOf("topBidder").forGetter(l -> l.topBidderName),
+        BID_ENTRY_CODEC.listOf().fieldOf("bidHistory").forGetter(l -> l.bidHistory)
+    ).apply(inst, AuctionListing::new));
 
     public final UUID id;
     public final UUID sellerUUID;
@@ -23,18 +41,7 @@ public class AuctionListing {
     public String topBidderName;
     public final List<BidEntry> bidHistory;
 
-    public record BidEntry(String bidderName, long amount, long timestampMs) {
-        public CompoundTag save() {
-            CompoundTag t = new CompoundTag();
-            t.putString("bidder", bidderName);
-            t.putLong("amount", amount);
-            t.putLong("ts", timestampMs);
-            return t;
-        }
-        public static BidEntry load(CompoundTag t) {
-            return new BidEntry(t.getString("bidder"), t.getLong("amount"), t.getLong("ts"));
-        }
-    }
+    public record BidEntry(String bidderName, long amount, long timestampMs) {}
 
     // 新規作成
     public AuctionListing(UUID sellerUUID, String sellerName, ItemStack stack,
@@ -51,7 +58,7 @@ public class AuctionListing {
         this.bidHistory    = new ArrayList<>();
     }
 
-    // NBTロード用
+    // Codec デシリアライズ用
     public AuctionListing(UUID id, UUID sellerUUID, String sellerName, ItemStack stack,
                           long startPrice, long durationMs, long endTimeMs,
                           long currentBid, String topBidderName,
@@ -84,46 +91,5 @@ public class AuctionListing {
 
     public boolean hasBid() {
         return currentBid > 0;
-    }
-
-    // ── NBT ──────────────────────────────────────────
-
-    public CompoundTag save() {
-        CompoundTag t = new CompoundTag();
-        t.putString("id",         id.toString());
-        t.putString("sellerUUID", sellerUUID.toString());
-        t.putString("sellerName", sellerName);
-        t.put("item",             stack.save(new CompoundTag()));
-        t.putLong("startPrice",   startPrice);
-        t.putLong("durationMs",   durationMs);
-        t.putLong("endTimeMs",    endTimeMs);
-        t.putLong("currentBid",   currentBid);
-        t.putString("topBidder",  topBidderName);
-
-        ListTag history = new ListTag();
-        for (BidEntry entry : bidHistory) {
-            history.add(entry.save());
-        }
-        t.put("bidHistory", history);
-        return t;
-    }
-
-    public static AuctionListing load(CompoundTag t) {
-        ListTag history = t.getList("bidHistory", Tag.TAG_COMPOUND);
-        List<BidEntry> entries = new ArrayList<>(history.size());
-        for (int i = 0; i < history.size(); i++) {
-            entries.add(BidEntry.load(history.getCompound(i)));
-        }
-        return new AuctionListing(
-            UUID.fromString(t.getString("id")),
-            UUID.fromString(t.getString("sellerUUID")),
-            t.getString("sellerName"),
-            ItemStack.of(t.getCompound("item")),
-            t.getLong("startPrice"),
-            t.getLong("durationMs"),
-            t.getLong("endTimeMs"),
-            t.getLong("currentBid"),
-            t.getString("topBidder"),
-            entries);
     }
 }

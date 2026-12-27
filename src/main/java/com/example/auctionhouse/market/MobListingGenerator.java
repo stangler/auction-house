@@ -6,13 +6,13 @@ import com.example.auctionhouse.auction.AuctionSavedData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = AuctionHouseMod.MOD_ID)
+@EventBusSubscriber(modid = AuctionHouseMod.MOD_ID)
 public class MobListingGenerator {
 
     private static final long AUCTION_DURATION_MS = 3 * 60 * 1000L;
@@ -42,8 +42,8 @@ public class MobListingGenerator {
     }
 
     /**
-- アクティブなモブ出品が目標数を下回っていたら補充する。
-- AuctionTickHandler の落札/流札処理後に呼ばれる。
+     * アクティブなモブ出品が目標数を下回っていたら補充する。
+     * AuctionTickHandler の落札/流札処理後に呼ばれる。
      */
     public static void replenishAuctionIfNeeded(AuctionSavedData auctionData) {
         List<MobListing> auctionListings = getAuctionListings();

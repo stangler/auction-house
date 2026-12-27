@@ -5,8 +5,8 @@ import com.example.auctionhouse.data.EconomySavedData;
 import com.example.auctionhouse.util.I18n;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ public class PlayerLoginHandler {
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
 
-        EconomySavedData data = EconomySavedData.get(sp.serverLevel());
+        EconomySavedData data = EconomySavedData.get(sp.level());
 
         // 初回のみボーナス付与
         if (!data.hasReceivedBonus(sp.getUUID())) {
@@ -33,8 +33,9 @@ public class PlayerLoginHandler {
         if (!pending.isEmpty()) {
             int delivered = 0;
             for (ItemStack stack : pending) {
-                // インベントリ満杯の分は足元にドロップ
-                sp.getInventory().placeItemBackInInventory(stack.copy());
+                if (!sp.getInventory().add(stack.copy())) {
+                    sp.drop(stack.copy(), false);
+                }
                 delivered++;
             }
             data.clearPendingItems(sp.getUUID());

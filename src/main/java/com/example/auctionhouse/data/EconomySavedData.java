@@ -1,12 +1,12 @@
 package com.example.auctionhouse.data;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.*;
 
@@ -16,7 +16,38 @@ import java.util.*;
  */
 public class EconomySavedData extends SavedData {
 
-    private static final String NAME = "auctionhouse_economy";
+    private static final Codec<Map<UUID, Long>> BALANCES_CODEC =
+        Codec.unboundedMap(Codec.STRING.xmap(UUID::fromString, UUID::toString), Codec.LONG);
+
+    private static final Codec<List<ItemStack>> ITEM_LIST_CODEC = ItemStack.CODEC.listOf();
+
+    private static final Codec<Map<UUID, List<ItemStack>>> PENDING_CODEC =
+        Codec.unboundedMap(Codec.STRING.xmap(UUID::fromString, UUID::toString), ITEM_LIST_CODEC);
+
+    private static final Codec<EconomySavedData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+        BALANCES_CODEC.fieldOf("balances").forGetter(data -> data.balances),
+        Codec.STRING.xmap(UUID::fromString, UUID::toString)
+            .listOf().fieldOf("bonusReceived").forGetter(data -> new ArrayList<>(data.bonusReceived)),
+        PENDING_CODEC.fieldOf("pendingItems").forGetter(data -> data.pendingItems)
+    ).apply(inst, EconomySavedData::fromParts));
+
+    public static final SavedDataType<EconomySavedData> TYPE = new SavedDataType<>(
+        Identifier.fromNamespaceAndPath("auctionhouse", "economy"),
+        EconomySavedData::new,
+        CODEC,
+        null
+    );
+
+    /** Codec デシリアライズ用 */
+    private static EconomySavedData fromParts(Map<UUID, Long> balances,
+                                              List<UUID> bonusReceived,
+                                              Map<UUID, List<ItemStack>> pendingItems) {
+        EconomySavedData data = new EconomySavedData();
+        data.balances.putAll(balances);
+        data.bonusReceived.addAll(bonusReceived);
+        data.pendingItems.putAll(pendingItems);
+        return data;
+    }
 
     private final Map<UUID, Long> balances = new HashMap<>();
     private final Set<UUID> bonusReceived = new HashSet<>();
@@ -24,60 +55,11 @@ public class EconomySavedData extends SavedData {
     /** オフライン落札者・流札返却先へのアイテム未渡しキュー */
     private final Map<UUID, List<ItemStack>> pendingItems = new HashMap<>();
 
-    @Override
-    public CompoundTag save(CompoundTag tag) {
-        CompoundTag balanceTag = new CompoundTag();
-        balances.forEach((id, amount) -> balanceTag.putLong(id.toString(), amount));
-        tag.put("balances", balanceTag);
-
-        ListTag bonusList = new ListTag();
-        for (UUID id : bonusReceived) {
-            bonusList.add(StringTag.valueOf(id.toString()));
-        }
-        tag.put("bonusReceived", bonusList);
-
-        CompoundTag pendingTag = new CompoundTag();
-        pendingItems.forEach((id, stacks) -> {
-            ListTag stackList = new ListTag();
-            for (ItemStack stack : stacks) {
-                stackList.add(stack.save(new CompoundTag()));
-            }
-            pendingTag.put(id.toString(), stackList);
-        });
-        tag.put("pendingItems", pendingTag);
-        return tag;
-    }
-
-    private static EconomySavedData load(CompoundTag tag) {
-        EconomySavedData data = new EconomySavedData();
-
-        CompoundTag balanceTag = tag.getCompound("balances");
-        for (String key : balanceTag.getAllKeys()) {
-            data.balances.put(UUID.fromString(key), balanceTag.getLong(key));
-        }
-
-        ListTag bonusList = tag.getList("bonusReceived", Tag.TAG_STRING);
-        for (int i = 0; i < bonusList.size(); i++) {
-            data.bonusReceived.add(UUID.fromString(bonusList.getString(i)));
-        }
-
-        CompoundTag pendingTag = tag.getCompound("pendingItems");
-        for (String key : pendingTag.getAllKeys()) {
-            ListTag stackList = pendingTag.getList(key, Tag.TAG_COMPOUND);
-            List<ItemStack> stacks = new ArrayList<>();
-            for (int i = 0; i < stackList.size(); i++) {
-                stacks.add(ItemStack.of(stackList.getCompound(i)));
-            }
-            data.pendingItems.put(UUID.fromString(key), stacks);
-        }
-        return data;
-    }
-
     public static EconomySavedData get(ServerLevel level) {
         return level.getServer()
             .overworld()
             .getDataStorage()
-            .computeIfAbsent(EconomySavedData::load, EconomySavedData::new, NAME);
+            .computeIfAbsent(TYPE);
     }
 
     // ===== 手数料 =====
