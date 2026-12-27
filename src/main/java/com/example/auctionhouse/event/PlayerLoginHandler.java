@@ -1,9 +1,12 @@
 package com.example.auctionhouse.event;
 
 import com.example.auctionhouse.AuctionHouseMod;
+import com.example.auctionhouse.ModItems;
 import com.example.auctionhouse.data.EconomySavedData;
 import com.example.auctionhouse.util.I18n;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,6 +29,20 @@ public class PlayerLoginHandler {
             data.addBalance(sp.getUUID(), INITIAL_BONUS);
             sp.sendSystemMessage(I18n.tr("message.auctionhouse.welcome", I18n.amount(INITIAL_BONUS)));
             AuctionHouseMod.LOGGER.info("[AuctionHouse] 初回ボーナス付与: {}", sp.getName().getString());
+        }
+
+        // オークションのハンマー初回配布（ボーナスとは別フラグで管理。既存ワールドのプレイヤーにも1回だけ渡る）
+        if (!data.hasReceivedHammer(sp.getUUID())) {
+            data.markHammerGiven(sp.getUUID());
+            ItemStack hammer = new ItemStack(ModItems.AUCTION_HAMMER.get());
+            if (!sp.getInventory().add(hammer)) {
+                ItemEntity drop = new ItemEntity(sp.level(), sp.getX(), sp.getY(), sp.getZ(), hammer);
+                drop.setPickUpDelay(0);
+                sp.level().addFreshEntity(drop);
+            }
+            sp.sendSystemMessage(I18n.tr("message.auctionhouse.hammer_given",
+                Component.keybind("key.auctionhouse.open_auction")));
+            AuctionHouseMod.LOGGER.info("[AuctionHouse] オークションのハンマー配布: {}", sp.getName().getString());
         }
 
         // 未渡しアイテムの配送

@@ -21,6 +21,9 @@ public class EconomySavedData extends SavedData {
     private final Map<UUID, Long> balances = new HashMap<>();
     private final Set<UUID> bonusReceived = new HashSet<>();
 
+    /** オークションのハンマーを渡したプレイヤー（初回ボーナスとは別管理） */
+    private final Set<UUID> hammerGiven = new HashSet<>();
+
     /** オフライン落札者・流札返却先へのアイテム未渡しキュー */
     private final Map<UUID, List<ItemStack>> pendingItems = new HashMap<>();
 
@@ -35,6 +38,12 @@ public class EconomySavedData extends SavedData {
             bonusList.add(StringTag.valueOf(id.toString()));
         }
         tag.put("bonusReceived", bonusList);
+
+        ListTag hammerList = new ListTag();
+        for (UUID id : hammerGiven) {
+            hammerList.add(StringTag.valueOf(id.toString()));
+        }
+        tag.put("hammerGiven", hammerList);
 
         CompoundTag pendingTag = new CompoundTag();
         pendingItems.forEach((id, stacks) -> {
@@ -59,6 +68,12 @@ public class EconomySavedData extends SavedData {
         ListTag bonusList = tag.getList("bonusReceived", Tag.TAG_STRING);
         for (int i = 0; i < bonusList.size(); i++) {
             data.bonusReceived.add(UUID.fromString(bonusList.getString(i)));
+        }
+
+        // 旧バージョンのセーブには存在しない → 空扱い（既存プレイヤーにもハンマーが1回渡る）
+        ListTag hammerList = tag.getList("hammerGiven", Tag.TAG_STRING);
+        for (int i = 0; i < hammerList.size(); i++) {
+            data.hammerGiven.add(UUID.fromString(hammerList.getString(i)));
         }
 
         CompoundTag pendingTag = tag.getCompound("pendingItems");
@@ -110,6 +125,17 @@ public class EconomySavedData extends SavedData {
 
     public void markBonusReceived(UUID playerId) {
         bonusReceived.add(playerId);
+        setDirty();
+    }
+
+    // ===== オークションのハンマー配布管理（初回ボーナスとは別フラグ） =====
+
+    public boolean hasReceivedHammer(UUID playerId) {
+        return hammerGiven.contains(playerId);
+    }
+
+    public void markHammerGiven(UUID playerId) {
+        hammerGiven.add(playerId);
         setDirty();
     }
 

@@ -8,6 +8,7 @@ An auction house system for Minecraft with a US-dollar-based virtual currency. L
 
 ## Features
 
+- **Open without typing commands**: right-click the **Auction Hammer** (`auction_hammer`) or press **N** (rebindable in Options → Controls → Key Binds, category "Auction House") to open the auction. You get one Auction Hammer on your first login; if you lose it, craft another with 2 iron ingots + 1 stick.
 - **Auction**: list one item for 3 minutes, 30 minutes or 1 hour (up to 3 active listings per player). Bids are announced in chat, and bid history appears when you hover over a listing.
 - **NPC bidders**: villagers and other NPCs list items and place bids on their own.
 - **Currency**: every player receives $1,000 on first login.
@@ -26,8 +27,20 @@ For multiplayer, install the mod on both the server and every client.
 ## Installation
 
 1. Install Forge for Minecraft 1.20.1.
-2. Put `auctionhouse-forge-1.20.1-1.0.0.jar` into your `mods` folder.
+2. Put `auctionhouse-1.1.0-forge-1.20.1.jar` into your `mods` folder.
 3. Start Minecraft with the Forge profile.
+
+## Opening the auction
+
+There are three ways to open the auction house. You do not need to know any commands.
+
+1. **Auction Hammer item** — right-click it. You receive one on your first login and it is never consumed.
+2. **Key** — press **N** by default. Rebind it in *Options → Controls → Key Binds → Auction House → Open Auction House*. The key only sends a request to the server; the server opens the screen, exactly like `/auction open`.
+3. **Command** — `/auction open`.
+
+The Auction Hammer can be crafted again if lost: 2 iron ingots side by side on top, 1 stick below the left one (a three-slot shaped recipe).
+
+Both the Auction Hammer and the Dollar Coin are available in the creative tab **Auction House**.
 
 ## Commands
 

@@ -72,9 +72,20 @@ public class ModNetwork {
             .decoder(CancelAuctionPayload::decode)
             .consumerMainThread(MarketPackets::handleCancelAuction)
             .add();
+        CHANNEL.messageBuilder(RequestOpenAuctionPayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(RequestOpenAuctionPayload::encode)
+            .decoder(RequestOpenAuctionPayload::decode)
+            .consumerMainThread(ModNetwork::handleRequestOpenAuction)
+            .add();
     }
 
     // ── C→S ハンドラ ─────────────────────────────────────
+
+    private static void handleRequestOpenAuction(RequestOpenAuctionPayload payload, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sp = ctx.get().getSender();
+        if (sp == null) return;
+        com.example.auctionhouse.command.AuctionCommand.openAuction(sp);
+    }
 
     private static void handleBid(BidPayload payload, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
