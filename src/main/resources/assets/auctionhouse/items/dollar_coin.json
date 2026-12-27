@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "auctionhouse:item/dollar_coin"
+  }
+}

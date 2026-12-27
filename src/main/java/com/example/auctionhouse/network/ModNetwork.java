@@ -54,6 +54,15 @@ public class ModNetwork {
 
         // ── C→S ─────────────────────────────────────────
         reg.playToServer(
+            RequestOpenAuctionPayload.TYPE,
+            RequestOpenAuctionPayload.STREAM_CODEC,
+            (payload, ctx) -> ctx.enqueueWork(() -> {
+                if (!(ctx.player() instanceof ServerPlayer sp)) return;
+                com.example.auctionhouse.command.AuctionCommand.openAuction(sp);
+            })
+        );
+
+        reg.playToServer(
             BidPayload.TYPE,
             BidPayload.STREAM_CODEC,
             (payload, ctx) -> ctx.enqueueWork(() -> {

@@ -1,5 +1,13 @@
 {
   "item.auctionhouse.dollar_coin": "ドルコイン",
+  "item.auctionhouse.auction_hammer": "オークションのハンマー",
+  "itemGroup.auctionhouse": "オークション",
+
+  "tooltip.auctionhouse.auction_hammer.1": "右クリックでオークションをひらく",
+  "tooltip.auctionhouse.auction_hammer.2": "%s でもひらける",
+
+  "key.category.auctionhouse.category": "オークション",
+  "key.auctionhouse.open_auction": "オークションをひらく",
   "screen.auctionhouse.title": "オークション",
   "screen.auctionhouse.balance": "残高: $%s",
 
@@ -59,6 +67,7 @@
   "screen.auctionhouse.status.cancel_sent": "取消リクエストを送信しました",
 
   "message.auctionhouse.welcome": "[AuctionHouse] ようこそ！初回ボーナス $%s を付与しました。",
+  "message.auctionhouse.hammer_given": "[AuctionHouse] オークションのハンマーをわたしました！右クリックでオークションをひらけます。%s でもひらけます。（コマンド /auction open も使えます）",
   "message.auctionhouse.win_item": "[AuctionHouse] 落札アイテムを受け取りました: %s",
   "message.auctionhouse.sold": "[AuctionHouse] %s 落札！ 手数料$%s控除 → 受取$%s",
   "message.auctionhouse.cancelled": "[AuctionHouse] 流札のため返却: %s",

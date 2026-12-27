@@ -1,5 +1,13 @@
 {
   "item.auctionhouse.dollar_coin": "Dollar Coin",
+  "item.auctionhouse.auction_hammer": "Auction Hammer",
+  "itemGroup.auctionhouse": "Auction House",
+
+  "tooltip.auctionhouse.auction_hammer.1": "Right-click to open the auction",
+  "tooltip.auctionhouse.auction_hammer.2": "Or press %s",
+
+  "key.category.auctionhouse.category": "Auction House",
+  "key.auctionhouse.open_auction": "Open Auction House",
   "screen.auctionhouse.title": "Auction House",
   "screen.auctionhouse.balance": "Balance: $%s",
 
@@ -59,6 +67,7 @@
   "screen.auctionhouse.status.cancel_sent": "Cancel request sent",
 
   "message.auctionhouse.welcome": "[Auction House] Welcome! You received a first-login bonus of $%s.",
+  "message.auctionhouse.hammer_given": "[Auction House] Here is your Auction Hammer! Right-click it to open the auction, or press %s. (Commands still work: /auction open)",
   "message.auctionhouse.win_item": "[Auction House] You received the item you won: %s",
   "message.auctionhouse.sold": "[Auction House] %s sold! Fee $%s deducted → payout $%s",
   "message.auctionhouse.cancelled": "[Auction House] Unsold, returned: %s",

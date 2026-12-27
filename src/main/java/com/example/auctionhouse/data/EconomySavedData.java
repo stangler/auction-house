@@ -28,7 +28,10 @@ public class EconomySavedData extends SavedData {
         BALANCES_CODEC.fieldOf("balances").forGetter(data -> data.balances),
         Codec.STRING.xmap(UUID::fromString, UUID::toString)
             .listOf().fieldOf("bonusReceived").forGetter(data -> new ArrayList<>(data.bonusReceived)),
-        PENDING_CODEC.fieldOf("pendingItems").forGetter(data -> data.pendingItems)
+        PENDING_CODEC.fieldOf("pendingItems").forGetter(data -> data.pendingItems),
+        Codec.STRING.xmap(UUID::fromString, UUID::toString)
+            .listOf().optionalFieldOf("hammerGiven", List.of()).forGetter(data ->
+                new ArrayList<>(data.hammerGiven))
     ).apply(inst, EconomySavedData::fromParts));
 
     public static final SavedDataType<EconomySavedData> TYPE = new SavedDataType<>(
@@ -41,16 +44,21 @@ public class EconomySavedData extends SavedData {
     /** Codec デシリアライズ用 */
     private static EconomySavedData fromParts(Map<UUID, Long> balances,
                                               List<UUID> bonusReceived,
-                                              Map<UUID, List<ItemStack>> pendingItems) {
+                                              Map<UUID, List<ItemStack>> pendingItems,
+                                              List<UUID> hammerGiven) {
         EconomySavedData data = new EconomySavedData();
         data.balances.putAll(balances);
         data.bonusReceived.addAll(bonusReceived);
         data.pendingItems.putAll(pendingItems);
+        data.hammerGiven.addAll(hammerGiven);
         return data;
     }
 
     private final Map<UUID, Long> balances = new HashMap<>();
     private final Set<UUID> bonusReceived = new HashSet<>();
+
+    /** オークションのハンマーを渡したプレイヤー（初回ボーナスとは別管理） */
+    private final Set<UUID> hammerGiven = new HashSet<>();
 
     /** オフライン落札者・流札返却先へのアイテム未渡しキュー */
     private final Map<UUID, List<ItemStack>> pendingItems = new HashMap<>();
@@ -92,6 +100,17 @@ public class EconomySavedData extends SavedData {
 
     public void markBonusReceived(UUID playerId) {
         bonusReceived.add(playerId);
+        setDirty();
+    }
+
+    // ===== オークションのハンマー配布管理（初回ボーナスとは別フラグ） =====
+
+    public boolean hasReceivedHammer(UUID playerId) {
+        return hammerGiven.contains(playerId);
+    }
+
+    public void markHammerGiven(UUID playerId) {
+        hammerGiven.add(playerId);
         setDirty();
     }
 
