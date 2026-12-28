@@ -22,12 +22,11 @@ import java.util.function.Supplier;
 
 public class ModNetwork {
 
-    // ── エラー色定数 ─────────────────────────────────────
-    public static final int COLOR_ERROR   = 0xFF4444; // 赤: 残高不足・取消不可など
-    public static final int COLOR_WARN    = 0xFF8844; // 橙: バリデーション系
-    public static final int COLOR_SUCCESS = 0x44FF88; // 緑（必要時）
+    public static final int COLOR_ERROR   = 0xFF4444;
+    public static final int COLOR_WARN    = 0xFF8844;
+    public static final int COLOR_SUCCESS = 0x44FF88;
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(AuctionHouseMod.MOD_ID, "main"),
@@ -36,7 +35,6 @@ public class ModNetwork {
     public static void register() {
         int id = 0;
 
-        // ── S→C ─────────────────────────────────────────
         CHANNEL.messageBuilder(ErrorMessagePayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
             .encoder(ErrorMessagePayload::encode)
             .decoder(ErrorMessagePayload::decode)
@@ -56,7 +54,6 @@ public class ModNetwork {
                 () -> () -> ClientNetworkHandler.handleSyncAuction(msg)))
             .add();
 
-        // ── C→S ─────────────────────────────────────────
         CHANNEL.messageBuilder(BidPayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
             .encoder(BidPayload::encode)
             .decoder(BidPayload::decode)
@@ -78,8 +75,6 @@ public class ModNetwork {
             .consumerMainThread(ModNetwork::handleRequestOpenAuction)
             .add();
     }
-
-    // ── C→S ハンドラ ─────────────────────────────────────
 
     private static void handleRequestOpenAuction(RequestOpenAuctionPayload payload, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
@@ -120,8 +115,6 @@ public class ModNetwork {
         syncAuctionToPlayer(sp, auctionData, economyData);
     }
 
-    // ── ヘルパー ─────────────────────────────────────────
-
     public static void sendToPlayer(ServerPlayer sp, Object message) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> sp), message);
     }
@@ -130,10 +123,6 @@ public class ModNetwork {
         CHANNEL.sendToServer(message);
     }
 
-    /**
-     * GUI内エラーラベルをプレイヤーに送信（color は 0xRRGGBB）。
-     * translationKey は Component JSON に変換して送り、クライアント言語で解決する。
-     */
     public static void sendError(ServerPlayer sp, String translationKey, int color) {
         sendToPlayer(sp, new ErrorMessagePayload(
             I18n.toJson(I18n.tr(translationKey)), color));
@@ -144,7 +133,6 @@ public class ModNetwork {
             I18n.toJson(I18n.tr(translationKey, args)), color));
     }
 
-    /** デフォルト赤エラー */
     public static void sendError(ServerPlayer sp, String translationKey) {
         sendError(sp, translationKey, COLOR_ERROR);
     }

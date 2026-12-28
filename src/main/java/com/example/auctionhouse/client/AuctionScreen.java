@@ -1,5 +1,6 @@
 package com.example.auctionhouse.client;
 
+import com.example.auctionhouse.auction.SellRules;
 import com.example.auctionhouse.network.ModNetwork;
 import com.example.auctionhouse.network.payload.BidPayload;
 import com.example.auctionhouse.network.payload.CancelAuctionPayload;
@@ -26,12 +27,10 @@ public class AuctionScreen extends Screen {
     private List<SyncAuctionPayload.AuctionDto> listings = new ArrayList<>();
     private long balance = 0;
 
-    // ── タブ ────────────────────────────────────────────
     private static final int TAB_LIST = 0;
     private static final int TAB_SELL = 1;
     private int currentTab = TAB_LIST;
 
-    // ── 一覧タブ ─────────────────────────────────────────
     private int selectedRow = -1;
     private int scrollOffset = 0;
     private static final int MAX_ROWS = 7;
@@ -42,7 +41,14 @@ public class AuctionScreen extends Screen {
     private Button scrollUpBtn;
     private Button scrollDownBtn;
 
-    // ── 出品タブ ─────────────────────────────────────────
+    private static final int SLOT_SIZE = 18;
+    private static final int SLOT_GAP  = 2;
+    private static final int GRID_COLS = 9;
+
+    private int selectedSlot = -1;
+    private int invGridX;
+    private int invGridY;
+
     private EditBox sellPriceBox;
     private Button sellButton;
     private Button btnDur3min;
@@ -50,7 +56,6 @@ public class AuctionScreen extends Screen {
     private Button btnDur1hour;
     private long selectedDuration = SellAuctionPayload.DURATION_3MIN;
 
-    // ── 共通 ─────────────────────────────────────────────
     private Component statusMessage = Component.empty();
     private int statusColor = 0xFFFFFFFF;
     private int statusTimer = 0;
@@ -59,9 +64,6 @@ public class AuctionScreen extends Screen {
         super(Component.translatable(K + "title"));
     }
 
-    // =====================================================
-    // init
-    // =====================================================
     @Override
     protected void init() {
         int w = this.width;
@@ -102,52 +104,81 @@ public class AuctionScreen extends Screen {
     }
 
     private void initSellTab(int panelX, int panelW, int h) {
-        int centerX = panelX + panelW / 2;
-        int baseY   = 92;
+        int gridW = GRID_COLS * SLOT_SIZE + (GRID_COLS - 1) * SLOT_GAP;
+        int formX = panelX + gridW + 18;
+        int formW = Math.max(140, panelX + panelW - formX);
+        int baseY = 56;
 
-        // 開始価格入力
+        invGridX = panelX + 6;
+        invGridY = baseY + 18;
+
         sellPriceBox = new EditBox(this.font,
-            centerX - 80, baseY, 160, 18,
+            formX, baseY + 34, Math.min(160, formW), 18,
             Component.translatable(K + "sell_price_label"));
         sellPriceBox.setMaxLength(12);
         sellPriceBox.setHint(Component.translatable(K + "sell_price_hint"));
         sellPriceBox.setFilter(s -> s.isEmpty() || s.matches("\\d+"));
+        sellPriceBox.setResponder(s -> updateSellButtonState());
         this.addRenderableWidget(sellPriceBox);
 
-        // 期間選択ボタン（3個横並び、幅52px）
-        int bw = 60;
+        int bw = 54;
         int bh = 18;
-        int bGap = 6;
-        int totalBw = bw * 3 + bGap * 2;
-        int bStartX = centerX - totalBw / 2;
-        int bY = baseY + 32;
+        int bGap = 4;
+        int bY = baseY + 78;
 
         btnDur3min = Button.builder(
             Component.translatable(K + "duration.3min"),
             btn -> selectDuration(SellAuctionPayload.DURATION_3MIN))
-            .bounds(bStartX, bY, bw, bh).build();
+            .bounds(formX, bY, bw, bh).build();
         this.addRenderableWidget(btnDur3min);
 
         btnDur30min = Button.builder(
             Component.translatable(K + "duration.30min"),
             btn -> selectDuration(SellAuctionPayload.DURATION_30MIN))
-            .bounds(bStartX + bw + bGap, bY, bw, bh).build();
+            .bounds(formX + bw + bGap, bY, bw, bh).build();
         this.addRenderableWidget(btnDur30min);
 
         btnDur1hour = Button.builder(
             Component.translatable(K + "duration.1hour"),
             btn -> selectDuration(SellAuctionPayload.DURATION_1HOUR))
-            .bounds(bStartX + (bw + bGap) * 2, bY, bw, bh).build();
+            .bounds(formX + (bw + bGap) * 2, bY, bw, bh).build();
         this.addRenderableWidget(btnDur1hour);
 
-        // 出品ボタン
         sellButton = Button.builder(
             Component.translatable(K + "sell_button"),
             btn -> doSellAuction())
-            .bounds(centerX - 50, bY + 28, 100, 20).build();
+            .bounds(formX, bY + 28, Math.min(120, formW), 20).build();
         this.addRenderableWidget(sellButton);
 
         updateDurationButtons();
+        updateSellButtonState();
+    }
+
+    private void updateSellButtonState() {
+        if (sellButton == null || sellPriceBox == null) return;
+        ItemStack stack = getInventorySlotStack(selectedSlot);
+        boolean validSlot = SellRules.isSlotInRange(selectedSlot) && SellRules.isSellable(stack);
+        boolean validPrice = parsePositivePrice(sellPriceBox.getValue()) > 0;
+        sellButton.active = validSlot && validPrice;
+    }
+
+    private long parsePositivePrice(String raw) {
+        if (raw == null) return -1L;
+        String txt = raw.trim();
+        if (txt.isEmpty()) return -1L;
+        try {
+            long val = Long.parseLong(txt);
+            return val > 0 ? val : -1L;
+        } catch (NumberFormatException e) {
+            return -1L;
+        }
+    }
+
+    private ItemStack getInventorySlotStack(int slot) {
+        if (!SellRules.isSlotInRange(slot) || this.minecraft == null || this.minecraft.player == null) {
+            return ItemStack.EMPTY;
+        }
+        return this.minecraft.player.getInventory().getItem(slot);
     }
 
     @Override
@@ -156,19 +187,21 @@ public class AuctionScreen extends Screen {
         sellPriceBox.tick();
     }
 
-    // ── タブ切り替えヘルパー ───────────────────────────────
     private void selectTab(int tab) {
         currentTab = tab;
         applyTabVisibility();
+        if (currentTab == TAB_SELL) {
+            updateSellButtonState();
+        }
     }
 
     private void applyTabVisibility() {
         boolean list = (currentTab == TAB_LIST);
         boolean sell = (currentTab == TAB_SELL);
 
-        bidBox.visible       = list;
-        bidButton.visible    = list;
-        scrollUpBtn.visible  = list;
+        bidBox.visible        = list;
+        bidButton.visible     = list;
+        scrollUpBtn.visible   = list;
         scrollDownBtn.visible = list;
 
         sellPriceBox.visible  = sell;
@@ -178,7 +211,6 @@ public class AuctionScreen extends Screen {
         btnDur1hour.visible   = sell;
     }
 
-    // ── 期間選択 ─────────────────────────────────────────
     private void selectDuration(long ms) {
         selectedDuration = ms;
         updateDurationButtons();
@@ -199,7 +231,6 @@ public class AuctionScreen extends Screen {
             : base;
     }
 
-    // ── 自分の出品判定（sellerId の UUID 一致）───────────────
     private UUID getLocalPlayerId() {
         if (this.minecraft != null && this.minecraft.player != null) {
             return this.minecraft.player.getUUID();
@@ -212,9 +243,6 @@ public class AuctionScreen extends Screen {
         return id != null && id.equals(dto.sellerId());
     }
 
-    // =====================================================
-    // render
-    // =====================================================
     @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
         gfx.fill(0, 0, this.width, this.height, 0xC0101018);
@@ -225,12 +253,10 @@ public class AuctionScreen extends Screen {
         int panelX = (w - panelW) / 2;
         int panelY = 20;
 
-        // タイトル・残高
         gfx.drawCenteredString(this.font, Component.translatable(K + "title"), w / 2, panelY, 0xFFFFDD44);
         gfx.drawString(this.font,
             Component.translatable(K + "balance", I18n.amount(balance)), panelX, panelY, 0xFF00FF88);
 
-        // ── タブ描画 ──────────────────────────────────────
         renderTabs(gfx, panelX, panelW, panelY + 12);
 
         if (currentTab == TAB_LIST) {
@@ -239,7 +265,6 @@ public class AuctionScreen extends Screen {
             renderSellTab(gfx, panelX, panelW);
         }
 
-        // ステータスメッセージ
         if (statusTimer > 0) {
             statusTimer--;
             int alpha = Math.min(255, statusTimer * 8);
@@ -258,14 +283,12 @@ public class AuctionScreen extends Screen {
         int tabW = 88;
         int tabH = 14;
 
-        // 一覧タブ
         boolean listSel = (currentTab == TAB_LIST);
         gfx.fill(panelX, y, panelX + tabW, y + tabH,
             listSel ? 0xFF334466 : 0xFF222233);
         gfx.drawCenteredString(this.font, Component.translatable(K + "tab.list"),
             panelX + tabW / 2, y + 3, listSel ? 0xFFFFFFFF : 0xFF888888);
 
-        // 出品タブ
         boolean sellSel = (currentTab == TAB_SELL);
         gfx.fill(panelX + tabW + 2, y, panelX + tabW * 2 + 2, y + tabH,
             sellSel ? 0xFF334466 : 0xFF222233);
@@ -278,7 +301,6 @@ public class AuctionScreen extends Screen {
         int listY  = getListY();
         int tableW = panelW - 22;
 
-        // ヘッダー行
         int headerY = panelY + 28;
         gfx.fill(panelX, headerY, panelX + tableW, headerY + 15, 0xFF444466);
         gfx.drawString(this.font, Component.translatable(K + "col.seller"),      col(panelX, 0), headerY + 4, 0xFFCCCCFF);
@@ -287,7 +309,6 @@ public class AuctionScreen extends Screen {
         gfx.drawString(this.font, Component.translatable(K + "col.time_left"),   col(panelX, 3), headerY + 4, 0xFFCCCCFF);
         if (listWidth() >= 300) gfx.drawString(this.font, Component.translatable(K + "col.duration"), col(panelX, 4), headerY + 4, 0xFFCCCCFF);
 
-        // 出品一覧
         int end = Math.min(scrollOffset + rowsVisible(), listings.size());
         for (int i = scrollOffset; i < end; i++) {
             var dto  = listings.get(i);
@@ -324,12 +345,9 @@ public class AuctionScreen extends Screen {
             int timeColor  = secs <= 60 ? 0xFFFF4444 : secs <= 300 ? 0xFFFF8833 : 0xFF88CCFF;
             gfx.drawString(this.font, timeStr, col(panelX, 3), rowY + 6, timeColor);
 
-            // 出品期間
             if (listWidth() >= 300) gfx.drawString(this.font,
                 formatDuration(dto.durationMs()), col(panelX, 4), rowY + 6, 0xFFAA88CC);
 
-            // 自分の出品 → 取消ボタン（入札ありの場合はグレーアウト）
-            // 他人の出品 → 入札ボタン
             int btnX = panelX + tableW - 44;
             boolean hov = mouseX >= btnX && mouseX <= btnX + 42
                        && mouseY >= rowY && mouseY <= rowY + ROW_HEIGHT - 1;
@@ -337,18 +355,15 @@ public class AuctionScreen extends Screen {
             if (isOwn) {
                 boolean hasBid = dto.currentBid() > 0;
                 if (hasBid) {
-                    // 入札済み → グレー（取消不可を視覚的に表現）
                     gfx.fill(btnX, rowY + 2, btnX + 42, rowY + ROW_HEIGHT - 3, 0xFF333333);
                     gfx.drawCenteredString(this.font, Component.translatable(K + "btn.cannot_cancel"), btnX + 21, rowY + 6, 0xFF666666);
                 } else {
-                    // 取消可能 → 赤系
                     gfx.fill(btnX, rowY + 2, btnX + 42, rowY + ROW_HEIGHT - 3,
                         hov ? 0xFF550000 : 0xFF330000);
                     gfx.drawCenteredString(this.font, Component.translatable(K + "btn.cancel"),
                         btnX + 21, rowY + 6, hov ? 0xFFFF8888 : 0xFFCC4444);
                 }
             } else {
-                // 入札ボタン（青系）
                 gfx.fill(btnX, rowY + 2, btnX + 42, rowY + ROW_HEIGHT - 3,
                     hov ? 0xFF004488 : 0xFF002244);
                 gfx.drawCenteredString(this.font, Component.translatable(K + "btn.bid"),
@@ -361,7 +376,6 @@ public class AuctionScreen extends Screen {
                 Component.translatable(K + "empty"), this.width / 2, listY + 30, 0xFF888888);
         }
 
-        // 入札エリア
         int areaY = h - 82;
         gfx.fill(panelX, areaY, panelX + panelW, h - 26, 0xFF1A1A33);
         gfx.fill(panelX, areaY, panelX + panelW, areaY + 1, 0xFF445588);
@@ -388,41 +402,105 @@ public class AuctionScreen extends Screen {
     }
 
     private void renderSellTab(GuiGraphics gfx, int panelX, int panelW) {
-        int centerX = panelX + panelW / 2;
-        int baseY   = 56;
+        updateSellButtonState();
 
-        // パネル背景
-        gfx.fill(panelX, baseY, panelX + panelW, baseY + 140, 0xFF1A1A33);
+        int baseY = 56;
+        int gridW = GRID_COLS * SLOT_SIZE + (GRID_COLS - 1) * SLOT_GAP;
+        int gridH = 4 * SLOT_SIZE + 3 * SLOT_GAP;
+        int formX = panelX + gridW + 18;
+
+        gfx.fill(panelX, baseY, panelX + panelW, baseY + gridH + 34, 0xFF1A1A33);
         gfx.fill(panelX, baseY, panelX + panelW, baseY + 1, 0xFF445588);
 
-        // 手持ちアイテムプレビュー
-        var held = this.minecraft.player != null ? this.minecraft.player.getMainHandItem() : ItemStack.EMPTY;
-        int previewX = centerX - 8;
-        int previewY = baseY + 8;
-        if (!held.isEmpty()) {
-            gfx.renderItem(held, previewX, previewY);
-            gfx.drawCenteredString(this.font,
-                held.getHoverName(),
-                centerX, previewY + 18, 0xFFFFFFFF);
-        } else {
-            gfx.drawCenteredString(this.font,
-                Component.translatable(K + "hold_item"),
-                centerX, previewY + 4, 0xFFFF6666);
+        gfx.drawString(this.font, Component.translatable(K + "select_item"), invGridX, baseY + 6, 0xFFCCCCFF);
+
+        int[] displayOrder = buildDisplaySlotOrder();
+        for (int idx = 0; idx < displayOrder.length; idx++) {
+            int slot = displayOrder[idx];
+            int col = idx % GRID_COLS;
+            int row = idx / GRID_COLS;
+            int sx = invGridX + col * (SLOT_SIZE + SLOT_GAP);
+            int sy = invGridY + row * (SLOT_SIZE + SLOT_GAP);
+            if (row == 3) sy += 4;
+
+            ItemStack stack = getInventorySlotStack(slot);
+            boolean sellable = SellRules.isSellable(stack);
+            boolean isSel = (slot == selectedSlot && sellable);
+
+            int bg = isSel ? 0xFF1D4D2B : (sellable ? 0xFF28283E : 0xFF171722);
+            gfx.fill(sx, sy, sx + SLOT_SIZE, sy + SLOT_SIZE, bg);
+
+            if (isSel) {
+                gfx.fill(sx, sy, sx + SLOT_SIZE, sy + 1, 0xFF44FF88);
+                gfx.fill(sx, sy + SLOT_SIZE - 1, sx + SLOT_SIZE, sy + SLOT_SIZE, 0xFF44FF88);
+                gfx.fill(sx, sy, sx + 1, sy + SLOT_SIZE, 0xFF44FF88);
+                gfx.fill(sx + SLOT_SIZE - 1, sy, sx + SLOT_SIZE, sy + SLOT_SIZE, 0xFF44FF88);
+            } else {
+                gfx.fill(sx, sy, sx + SLOT_SIZE, sy + 1, 0xFF3A3A55);
+                gfx.fill(sx, sy + SLOT_SIZE - 1, sx + SLOT_SIZE, sy + SLOT_SIZE, 0xFF3A3A55);
+            }
+
+            if (!stack.isEmpty()) {
+                gfx.renderItem(stack, sx + 1, sy + 1);
+                if (stack.getCount() > 1) {
+                    gfx.drawString(this.font, String.valueOf(stack.getCount()),
+                        sx + 2, sy + 9, sellable ? 0xFFFFFFFF : 0xFF777777);
+                }
+                if (!sellable) {
+                    gfx.fill(sx, sy, sx + SLOT_SIZE, sy + SLOT_SIZE, 0x99111118);
+                }
+            }
         }
 
-        // ラベル類（開始価格は入力時に手数料プレビューを inline 表示）
+        ItemStack selStack = getInventorySlotStack(selectedSlot);
+        if (SellRules.isSlotInRange(selectedSlot) && SellRules.isSellable(selStack)) {
+            Component selLabel = Component.translatable(K + "selected_item",
+                selStack.getHoverName(), selStack.getCount());
+            gfx.drawString(this.font, fit(selLabel.getString(), panelW - formX + panelX - 6),
+                formX, baseY + 6, 0xFF44FF88);
+        } else {
+            gfx.drawString(this.font, Component.translatable(K + "select_item_prompt"),
+                formX, baseY + 6, 0xFFAA8888);
+        }
+
         Component feeStr = feePreviewText(sellPriceBox.getValue());
         Component priceLabel = feeStr == null
             ? Component.translatable(K + "start_price")
             : Component.translatable(K + "start_price").append("  →  ").append(feeStr);
-        int priceColor    = feeStr == null ? 0xFFCCCCCC : 0xFFFFAA44;
-        gfx.drawCenteredString(this.font, priceLabel, centerX, baseY + 58, priceColor);
-        gfx.drawCenteredString(this.font, Component.translatable(K + "duration"), centerX, baseY + 86, 0xFFCCCCCC);
+        int priceColor = feeStr == null ? 0xFFCCCCCC : 0xFFFFAA44;
+        gfx.drawString(this.font, priceLabel, formX, baseY + 22, priceColor);
+
+        gfx.drawString(this.font, Component.translatable(K + "duration"), formX, baseY + 66, 0xFFCCCCCC);
     }
 
-    // =====================================================
-    // 入札履歴ツールチップ
-    // =====================================================
+    private int[] buildDisplaySlotOrder() {
+        int[] order = new int[SellRules.SELLABLE_SLOT_COUNT];
+        for (int i = 0; i < 27; i++) {
+            order[i] = 9 + i;
+        }
+        for (int i = 0; i < 9; i++) {
+            order[27 + i] = i;
+        }
+        return order;
+    }
+
+    private int findClickedInventorySlot(double mouseX, double mouseY) {
+        if (currentTab != TAB_SELL) return -1;
+        int[] displayOrder = buildDisplaySlotOrder();
+        for (int idx = 0; idx < displayOrder.length; idx++) {
+            int slot = displayOrder[idx];
+            int col = idx % GRID_COLS;
+            int row = idx / GRID_COLS;
+            int sx = invGridX + col * (SLOT_SIZE + SLOT_GAP);
+            int sy = invGridY + row * (SLOT_SIZE + SLOT_GAP);
+            if (row == 3) sy += 4;
+            if (mouseX >= sx && mouseX < sx + SLOT_SIZE && mouseY >= sy && mouseY < sy + SLOT_SIZE) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
     private void renderBidHistoryTooltip(GuiGraphics gfx, int mouseX, int mouseY) {
         int w      = this.width;
         int panelW = Math.min(520, w - 40);
@@ -456,7 +534,6 @@ public class AuctionScreen extends Screen {
         int tipY = mouseY - tipH / 2;
         tipY = Math.max(4, Math.min(tipY, this.height - tipH - 4));
 
-        // アイテムアイコンより手前に描く
         gfx.pose().pushPose();
         gfx.pose().translate(0, 0, 400);
 
@@ -486,9 +563,6 @@ public class AuctionScreen extends Screen {
         gfx.pose().popPose();
     }
 
-    // =====================================================
-    // アクション
-    // =====================================================
     private void doPlaceBid() {
         if (selectedRow < 0 || selectedRow >= listings.size()) {
             showStatus(Component.translatable(K + "status.select_listing"), 0xFFFF8888);
@@ -520,27 +594,25 @@ public class AuctionScreen extends Screen {
     private void doSellAuction() {
         if (this.minecraft == null || this.minecraft.player == null) return;
 
-        var held = this.minecraft.player.getMainHandItem();
-        if (held.isEmpty()) {
-            showStatus(Component.translatable(K + "status.hold_item"), 0xFFFF8888);
+        ItemStack stack = getInventorySlotStack(selectedSlot);
+        if (!SellRules.isSlotInRange(selectedSlot) || stack.isEmpty() || !SellRules.isSellable(stack)) {
+            showStatus(Component.translatable(K + "status.select_item"), 0xFFFF8888);
+            updateSellButtonState();
             return;
         }
 
-        String txt = sellPriceBox.getValue().trim();
-        if (txt.isEmpty()) { showStatus(Component.translatable(K + "status.enter_start_price"), 0xFFFF8888); return; }
-
-        long price;
-        try {
-            price = Long.parseLong(txt);
-        } catch (NumberFormatException e) {
-            showStatus(Component.translatable(K + "status.invalid_amount"), 0xFFFF8888);
+        long price = parsePositivePrice(sellPriceBox.getValue());
+        if (price <= 0) {
+            showStatus(Component.translatable(K + "status.enter_start_price"), 0xFFFF8888);
+            updateSellButtonState();
             return;
         }
-        if (price <= 0) { showStatus(Component.translatable(K + "status.min_one_dollar"), 0xFFFF8888); return; }
 
-        ModNetwork.sendToServer(new SellAuctionPayload(price, selectedDuration));
+        ModNetwork.sendToServer(new SellAuctionPayload(selectedSlot, price, selectedDuration));
         showStatus(Component.translatable(K + "status.listed"), 0xFF44FF88);
         sellPriceBox.setValue("");
+        selectedSlot = -1;
+        updateSellButtonState();
     }
 
     private void doCancelAuction(UUID listingId) {
@@ -548,19 +620,14 @@ public class AuctionScreen extends Screen {
         showStatus(Component.translatable(K + "status.cancel_sent"), 0xFFFFAA44);
     }
 
-    // =====================================================
-    // 公開 API（ClientNetworkHandler から呼ばれる）
-    // =====================================================
     public void updateListings(List<SyncAuctionPayload.AuctionDto> newListings, long newBalance) {
         this.listings = new ArrayList<>(newListings);
         this.balance  = newBalance;
         this.scrollOffset = Math.min(scrollOffset, Math.max(0, listings.size() - rowsVisible()));
         if (selectedRow >= listings.size()) selectedRow = -1;
+        updateSellButtonState();
     }
 
-    // =====================================================
-    // 入力イベント
-    // =====================================================
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
@@ -569,7 +636,6 @@ public class AuctionScreen extends Screen {
             int panelX = (w - panelW) / 2;
             int panelY = 20;
 
-            // ── タブクリック判定 ──────────────────────────
             int tabY = panelY + 12;
             int tabW = 88;
             int tabH = 14;
@@ -584,7 +650,18 @@ public class AuctionScreen extends Screen {
                 }
             }
 
-            // ── 一覧タブの行クリック判定 ──────────────────
+            if (currentTab == TAB_SELL) {
+                int clickedSlot = findClickedInventorySlot(mouseX, mouseY);
+                if (clickedSlot >= 0) {
+                    ItemStack st = getInventorySlotStack(clickedSlot);
+                    if (SellRules.isSellable(st)) {
+                        selectedSlot = clickedSlot;
+                    }
+                    updateSellButtonState();
+                    return true;
+                }
+            }
+
             if (currentTab == TAB_LIST) {
                 int tableW = panelW - 22;
                 int listY  = getListY();
@@ -594,7 +671,6 @@ public class AuctionScreen extends Screen {
                 for (int i = scrollOffset; i < end; i++) {
                     int rowY = listY + (i - scrollOffset) * ROW_HEIGHT;
 
-                    // ボタン領域クリック判定
                     if (mouseX >= btnX && mouseX <= btnX + 42
                      && mouseY >= rowY && mouseY <= rowY + ROW_HEIGHT - 1) {
                         var dto   = listings.get(i);
@@ -602,18 +678,14 @@ public class AuctionScreen extends Screen {
                         boolean hasBid  = dto.currentBid() > 0;
 
                         if (isOwn && !hasBid) {
-                            // 取消
                             doCancelAuction(dto.listingId());
                         } else if (!isOwn) {
-                            // 行選択 + 最低入札額をセット
                             selectedRow = i;
                             bidBox.setValue(String.valueOf(dto.minimumBid()));
                         }
-                        // isOwn && hasBid → 何もしない（グレーアウト）
                         return true;
                     }
 
-                    // 行全体クリック → 選択のみ（自分の出品でも選択は許可）
                     if (mouseX >= panelX && mouseX < panelX + tableW
                      && mouseY >= rowY && mouseY <= rowY + ROW_HEIGHT - 1) {
                         selectedRow = i;
@@ -635,9 +707,6 @@ public class AuctionScreen extends Screen {
         return true;
     }
 
-    // =====================================================
-    // ユーティリティ
-    // =====================================================
     private ItemStack makeIconStack(String itemId, int count) {
         try {
             var item = BuiltInRegistries.ITEM.get(new ResourceLocation(itemId));
@@ -648,12 +717,10 @@ public class AuctionScreen extends Screen {
     }
 
     private int col(int panelX, int colIndex) {
-        // 0:出品者 1:アイテム 2:現在入札額 3:残り時間 4:出品期間
         int[] offsets = {4, 96, 228, 332, 396};
         return panelX + Math.round(offsets[colIndex] * columnScale());
     }
 
-    /** 右端ボタンを除いた幅が足りない場合は列を詰める */
     private float columnScale() {
         return Math.min(1.0F, listWidth() / 428.0F);
     }
@@ -662,18 +729,15 @@ public class AuctionScreen extends Screen {
         return Math.min(520, this.width - 40) - 22 - 46;
     }
 
-    /** 下の入札エリアに重ならない行数 */
     private int rowsVisible() {
         return Math.max(1, Math.min(MAX_ROWS, (this.height - 82 - getListY()) / ROW_HEIGHT));
     }
 
-    /** 表示幅(px)に収まるように省略する */
     private String fit(String str, int maxWidth) {
         if (this.font.width(str) <= maxWidth) return str;
         return this.font.plainSubstrByWidth(str, maxWidth - this.font.width("…")) + "…";
     }
 
-    /** 一覧タブのリスト開始Y座標（タブ+ヘッダー分を加算）*/
     private int getListY() { return 20 + 14 + 16 + 14; }
 
     private Component formatTime(long secs) {
@@ -683,11 +747,10 @@ public class AuctionScreen extends Screen {
         return Component.literal(String.format("%d:%02d", m, s));
     }
 
-    /** 出品期間(ms)を "3分" / "30分" / "1時間" に変換。0は "―" */
     private Component formatDuration(long ms) {
         if (ms <= 0)            return Component.literal("―");
-        if (ms < 600_000)       return Component.translatable(K + "duration.3min");    // ~10分未満 → 3分枠
-        if (ms < 3_000_000)     return Component.translatable(K + "duration.30min");   // ~50分未満 → 30分枠
+        if (ms < 600_000)       return Component.translatable(K + "duration.3min");
+        if (ms < 3_000_000)     return Component.translatable(K + "duration.30min");
         return Component.translatable(K + "duration.1hour");
     }
 
@@ -701,7 +764,6 @@ public class AuctionScreen extends Screen {
         return str.length() <= max ? str : str.substring(0, max - 1) + "…";
     }
 
-    /** 出品価格から手数料プレビュー文字列を生成（クライアント側計算） */
     private Component feePreviewText(String input) {
         if (input.isEmpty()) return null;
         try {

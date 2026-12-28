@@ -3,27 +3,36 @@ package com.example.auctionhouse.network;
 import com.example.auctionhouse.AuctionHouseMod;
 import com.example.auctionhouse.auction.AuctionListing;
 import com.example.auctionhouse.auction.AuctionSavedData;
+import com.example.auctionhouse.auction.SellRules;
 import com.example.auctionhouse.data.EconomySavedData;
 import com.example.auctionhouse.network.payload.CancelAuctionPayload;
 import com.example.auctionhouse.network.payload.SellAuctionPayload;
 import com.example.auctionhouse.util.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
 public class MarketPackets {
 
-    // ===== オークション出品ハンドラ (C→S) =====
     public static void handleSellAuction(SellAuctionPayload payload, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
         if (sp == null) return;
 
-        EconomySavedData economyData = EconomySavedData.get(sp.serverLevel());
+        if (payload.startPrice() <= 0) {
+            ModNetwork.sendError(sp, "message.auctionhouse.invalid_price", ModNetwork.COLOR_WARN);
+            return;
+        }
+        if (!SellRules.isSlotInRange(payload.slot())) {
+            ModNetwork.sendError(sp, "message.auctionhouse.invalid_slot", ModNetwork.COLOR_WARN);
+            return;
+        }
 
-        // 出品上限チェック（プレイヤーあたり3件まで）
+        EconomySavedData economyData = EconomySavedData.get(sp.serverLevel());
         AuctionSavedData auctionData = AuctionSavedData.get(sp.serverLevel());
+
         long myListings = auctionData.getAll().stream()
             .filter(l -> !l.isExpired() && l.sellerUUID.equals(sp.getUUID()))
             .count();
@@ -32,26 +41,31 @@ public class MarketPackets {
             return;
         }
 
-        // mainhand からアイテム取得（サーバー側で確認）
-        var held = sp.getMainHandItem();
-        if (held.isEmpty()) {
-            ModNetwork.sendError(sp, "message.auctionhouse.hold_item", ModNetwork.COLOR_WARN);
+        var inventory = sp.getInventory();
+        ItemStack stack = inventory.getItem(payload.slot());
+        if (stack.isEmpty()) {
+            ModNetwork.sendError(sp, "message.auctionhouse.empty_slot", ModNetwork.COLOR_WARN);
+            return;
+        }
+        if (!SellRules.isSellable(stack)) {
+            ModNetwork.sendError(sp, "message.auctionhouse.item_not_sellable", ModNetwork.COLOR_WARN);
             return;
         }
 
-        long startPrice = Math.max(1L, payload.startPrice());
+        long startPrice = payload.startPrice();
         long durationMs = payload.validatedDuration();
+        ItemStack sold = stack.copy();
 
         var listing = new AuctionListing(
             sp.getUUID(),
             sp.getName().getString(),
-            held.copyWithCount(1),
+            sold,
             startPrice,
             durationMs
         );
 
-        // インベントリから 1個消費
-        held.shrink(1);
+        inventory.removeItem(payload.slot(), stack.getCount());
+        sp.containerMenu.broadcastChanges();
 
         auctionData.addListing(listing);
 
@@ -59,16 +73,14 @@ public class MarketPackets {
         sp.sendSystemMessage(I18n.tr("message.auctionhouse.listed",
             listing.stack.getHoverName(), I18n.amount(startPrice), label));
 
-        AuctionHouseMod.LOGGER.info("[AuctionHouse] auction listed: {} by {} for {}",
-            listing.stack.getHoverName().getString(), sp.getName().getString(),
+        AuctionHouseMod.LOGGER.info("[AuctionHouse] auction listed: {} x{} by {} for {}",
+            listing.stack.getHoverName().getString(), sold.getCount(), sp.getName().getString(),
             label.getString());
 
-        // 全プレイヤーへ同期
         sp.getServer().getPlayerList().getPlayers().forEach(p ->
             ModNetwork.syncAuctionToPlayer(p, auctionData, economyData));
     }
 
-    // ===== オークション出品取消ハンドラ (C→S) =====
     public static void handleCancelAuction(CancelAuctionPayload payload, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
         if (sp == null) return;
@@ -83,13 +95,11 @@ public class MarketPackets {
         }
         var listing = opt.get();
 
-        // 本人確認
         if (!listing.sellerUUID.equals(sp.getUUID())) {
             ModNetwork.sendError(sp, "message.auctionhouse.cancel_own_only", ModNetwork.COLOR_WARN);
             return;
         }
 
-        // 入札済みは取消不可
         if (listing.hasBid()) {
             ModNetwork.sendError(sp, "message.auctionhouse.cannot_cancel_bid", ModNetwork.COLOR_ERROR);
             return;
@@ -97,7 +107,6 @@ public class MarketPackets {
 
         Component itemName = listing.stack.getHoverName();
 
-        // 出品削除してアイテム返却
         auctionData.removeListing(payload.listingId());
         sp.getInventory().placeItemBackInInventory(listing.stack.copy());
 
