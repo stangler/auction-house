@@ -2,14 +2,14 @@
 
 # Auction House (NeoForge / Minecraft 26.1)
 
-An auction house system for Minecraft with a US-dollar-based virtual currency. List one item for a fixed duration, bid against other players and NPC bidders, and watch the bid history — even in single player.
+An auction house system for Minecraft with a US-dollar-based virtual currency. List a stack from your inventory for a fixed duration, bid against other players and NPC bidders, and watch the bid history — even in single player.
 
 > This is the **NeoForge** edition for Minecraft 26.1.2 (Java 25). A Forge 1.20.1 edition is available on the [`forge-1.20.1`](https://github.com/stangler/auction-house/tree/forge-1.20.1) branch. The flea market is a separate mod: [Flea Market](https://github.com/stangler/flea-market).
 
 ## Features
 
 - **Open without typing commands**: right-click the **Auction Hammer** (`auction_hammer`) or press **N** (rebindable in Options → Controls → Key Binds, category "Auction House") to open the auction. You get one Auction Hammer on your first login; if you lose it, craft another with 2 iron ingots + 1 stick.
-- **Auction**: list one item for 3 minutes, 30 minutes or 1 hour (up to 3 active listings per player). Bids are announced in chat, and bid history appears when you hover over a listing.
+- **Auction**: select a stack from your 36-slot inventory on the Sell tab and list it for 3 minutes, 30 minutes or 1 hour (up to 3 active listings per player). Auction Hammer and Dollar Coin cannot be listed. Bids are announced in chat, and bid history appears when you hover over a listing.
 - **NPC bidders**: villagers and other NPCs list items and place bids on their own.
 - **Currency**: every player receives $1,000 on first login.
 - **Fee**: 5% (at least $1) is taken from the seller only when an item sells. NPC listings are fee-free.
@@ -22,17 +22,17 @@ An auction house system for Minecraft with a US-dollar-based virtual currency. L
 - NeoForge 26.1.2.84 or later
 - Java 25
 
-For multiplayer, install the mod on both the server and every client.
+For multiplayer, install the mod on both the server and every client. Network protocol version is 2; mixed versions are rejected.
 
 ## Installation
 
 1. Install NeoForge for Minecraft 26.1.2.
-2. Put `auctionhouse-1.1.0-neoforge-26.1.2.jar` into your `mods` folder.
+2. Put `auctionhouse-1.2.0-neoforge-26.1.2.jar` into your `mods` folder.
 3. Start Minecraft with the NeoForge profile.
 
 ## Opening the auction
 
-There are two ways to open the auction house. You do not need to know any commands.
+There are three ways to open the auction house. You do not need to know any commands.
 
 1. **Auction Hammer item** — right-click it. You receive one on your first login and it is never consumed.
 2. **Key** — press **N** by default. Rebind it in *Options → Controls → Key Binds → Auction House → Open Auction House*. The key only sends a request to the server; the server opens the screen, exactly like `/auction open`.
@@ -50,6 +50,7 @@ Both the Auction Hammer and the Dollar Coin are available in the creative tab **
 
 ## How auctions work
 
+- Open the **Sell** tab, click a stack in your 36-slot inventory (main 27 + hotbar 9), enter a start price, choose a duration, and click **List item**.
 - The first bid must be at least the starting price; each later bid must be higher than the current one.
 - A listing with no bids can be cancelled. Once someone has bid, it cannot.
 - Unsold items are returned to the seller.

@@ -15,19 +15,17 @@ import java.util.List;
 
 public class ModNetwork {
 
-    // ── エラー色定数 ─────────────────────────────────────
-    public static final int COLOR_ERROR   = 0xFF4444; // 赤: 残高不足・取消不可など
-    public static final int COLOR_WARN    = 0xFF8844; // 橙: バリデーション系
-    public static final int COLOR_SUCCESS = 0x44FF88; // 緑（必要時）
+    public static final int COLOR_ERROR   = 0xFF4444;
+    public static final int COLOR_WARN    = 0xFF8844;
+    public static final int COLOR_SUCCESS = 0x44FF88;
 
     public static void register(IEventBus modBus) {
         modBus.addListener(ModNetwork::onRegisterPayloads);
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar reg = event.registrar("1");
+        PayloadRegistrar reg = event.registrar("2");
 
-        // ── S→C ─────────────────────────────────────────
         reg.playToClient(
             ErrorMessagePayload.TYPE,
             ErrorMessagePayload.STREAM_CODEC,
@@ -52,7 +50,6 @@ public class ModNetwork {
             )
         );
 
-        // ── C→S ─────────────────────────────────────────
         reg.playToServer(
             RequestOpenAuctionPayload.TYPE,
             RequestOpenAuctionPayload.STREAM_CODEC,
@@ -111,12 +108,6 @@ public class ModNetwork {
         );
     }
 
-    // ── ヘルパー ─────────────────────────────────────────
-
-    /**
-     * GUI内エラーラベルをプレイヤーに送信（color は 0xRRGGBB）。
-     * translationKey は Component JSON に変換して送り、クライアント言語で解決する。
-     */
     public static void sendError(ServerPlayer sp, String translationKey, int color) {
         PacketDistributor.sendToPlayer(sp,
             new ErrorMessagePayload(I18n.toJson(I18n.tr(translationKey)), color));
@@ -127,7 +118,6 @@ public class ModNetwork {
             new ErrorMessagePayload(I18n.toJson(I18n.tr(translationKey, args)), color));
     }
 
-    /** デフォルト赤エラー */
     public static void sendError(ServerPlayer sp, String translationKey) {
         sendError(sp, translationKey, COLOR_ERROR);
     }
